@@ -963,6 +963,7 @@ header {
 	font-family: "Poppins", "Vazirmatn", sans-serif;
 	font-size: 0.8rem;
 	font-weight: 500;
+	line-height: 1.35;
 	color: var(--muted-color);
 }
 
@@ -1023,7 +1024,7 @@ header {
 	font-family: "Poppins", "Vazirmatn", sans-serif;
 	font-size: 0.7rem;
 	font-weight: 500;
-	line-height: 1.1;
+	line-height: 1.35;
 	cursor: pointer;
 	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -1068,6 +1069,7 @@ header {
 
 .theme-option-label {
 	text-align: center;
+	line-height: 1.35;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
