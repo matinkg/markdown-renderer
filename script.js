@@ -108,6 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const charCountSpan = document.getElementById('char-count');            // Character count display
     const wordCountSpan = document.getElementById('word-count');            // Word count display
     const copyOutputBtn = document.getElementById('copyOutputBtn');         // Copy output button
+    const printOutputBtn = document.getElementById('printOutputBtn');       // Print output button
     const pageLoader = document.getElementById('page-loader');              // Initial page loader overlay
     // Font size controls
     const inputFontSizeRange = document.getElementById('inputFontSizeRange');
@@ -1742,6 +1743,72 @@ ${tempContainer.innerHTML}
         }
     }
 
+    /* ===== Print Support ===== */
+
+    // Holds values temporarily changed for printing so they can be restored afterwards
+    let printState = null;
+
+    /**
+     * Prepares the page for printing: always uses the light syntax-highlighting
+     * palette (dark themes would print as pale text on white paper) and uses
+     * the active file name as the document title (default PDF file name).
+     * Safe to call multiple times.
+     */
+    function preparePrint() {
+        if (printState) return;
+
+        const hljsThemeStyle = document.getElementById('hljs-theme-style');
+        printState = {
+            hljsCss: hljsThemeStyle ? hljsThemeStyle.textContent : null,
+            title: document.title
+        };
+
+        if (hljsThemeStyle) {
+            hljsThemeStyle.textContent = hljsThemeLight;
+        }
+
+        const activeFile = files[activeFileId];
+        if (activeFile && activeFile.name) {
+            document.title = activeFile.name;
+        }
+    }
+
+    /**
+     * Restores everything changed by preparePrint()
+     */
+    function restoreAfterPrint() {
+        if (!printState) return;
+
+        const hljsThemeStyle = document.getElementById('hljs-theme-style');
+        if (hljsThemeStyle && printState.hljsCss !== null) {
+            hljsThemeStyle.textContent = printState.hljsCss;
+        }
+        document.title = printState.title;
+        printState = null;
+    }
+
+    /**
+     * Prints the rendered output (the print stylesheet hides all app chrome)
+     */
+    function printOutput() {
+        if (!markdownOutput || !markdownOutput.innerHTML.trim()) {
+            alert('No content to print!');
+            return;
+        }
+        window.print();
+    }
+
+    window.addEventListener('beforeprint', preparePrint);
+    window.addEventListener('afterprint', restoreAfterPrint);
+    // Fallback for browsers that don't reliably fire beforeprint/afterprint
+    const printMediaQuery = window.matchMedia('print');
+    const handlePrintMediaChange = (event) => (event.matches ? preparePrint() : restoreAfterPrint());
+    if (printMediaQuery.addEventListener) {
+        printMediaQuery.addEventListener('change', handlePrintMediaChange);
+    } else if (printMediaQuery.addListener) {
+        printMediaQuery.addListener(handlePrintMediaChange);
+    }
+
     /* ===== Font Size Controls ===== */
     function setInputFontSize(sizePx) {
         let size = sizePx;
@@ -1818,6 +1885,7 @@ ${tempContainer.innerHTML}
     codeDirRtlBtn.addEventListener('click', () => setCodeDirection('rtl'));
 
     copyOutputBtn.addEventListener('click', copyOutputWithStyling);
+    printOutputBtn.addEventListener('click', printOutput);
 
     openFileBtn.addEventListener('click', () => fileOpenInput.click());
     saveFileBtn.addEventListener('click', saveCurrentFile);

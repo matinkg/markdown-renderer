@@ -876,7 +876,8 @@ header {
 	vertical-align: 0;
 }
 
-#copyOutputBtn {
+#copyOutputBtn,
+#printOutputBtn {
 	min-width: 2rem;
 	padding: 0.35rem 0.6rem;
 	font-family: "Poppins", "Vazirmatn", sans-serif;
@@ -885,12 +886,15 @@ header {
 }
 
 #copyOutputBtn > .bi,
-#copyOutputBtn .copy-text {
+#copyOutputBtn .copy-text,
+#printOutputBtn > .bi,
+#printOutputBtn .print-text {
 	line-height: 1;
 }
 
 /* Tiny optical lift — "Copy" + descender sits ~1px low vs clipboard */
-#copyOutputBtn .copy-text {
+#copyOutputBtn .copy-text,
+#printOutputBtn .print-text {
 	position: relative;
 	top: -1px;
 }
@@ -1273,7 +1277,7 @@ html[data-bs-theme="dark"] .page-loader {
 		padding-right: 0.5rem;
 	}
 
-	.preview-container.input-hidden #direction-controls-container > div:has(#copyOutputBtn) {
+	.preview-container.input-hidden #direction-controls-container > div:has(#copyOutputBtn, #printOutputBtn) {
 		margin-right: auto;
 	}
 
@@ -1284,7 +1288,8 @@ html[data-bs-theme="dark"] .page-loader {
 
 /* Half-width columns are too narrow here for the full output toolbar on one row */
 @media (min-width: 992px) and (max-width: 1199.98px) {
-	#copyOutputBtn .copy-text {
+	#copyOutputBtn .copy-text,
+	#printOutputBtn .print-text {
 		display: none;
 	}
 
@@ -2830,5 +2835,262 @@ html[data-bs-theme="dark"] #markdown-toolbar {
 
 	#direction-controls-container .small {
 		font-size: 0.65rem;
+	}
+}
+
+/* ===== PRINT STYLES ===== */
+
+/**
+ * Prints only the rendered markdown output as a clean document:
+ * - All app chrome (header, editor, toolbars, tabs) is hidden
+ * - Every theme is forced to a light, ink-friendly palette
+ * - Full-height mode / scroll containers are flattened so all pages print
+ * - Collapsed code blocks are expanded and long lines wrap
+ * - Headings, tables, images, and quotes avoid awkward page breaks
+ */
+@media print {
+	@page {
+		size: auto;
+		margin: 18mm 16mm;
+	}
+
+	/* Force a light palette regardless of the active theme */
+	html[data-theme][data-bs-theme],
+	html {
+		--accent: #0b6f93;
+		--accent-strong: #08556f;
+		--accent-soft: rgba(11, 111, 147, 0.08);
+		--body-color: #111827;
+		--muted-color: #4b5563;
+		--link-color: #0b5c7a;
+		--border-color: #d1d5db;
+		--output-bg: #ffffff;
+		--surface-solid: #ffffff;
+		--code-wrapper-bg: #f6f8fa;
+		--code-header-bg: #eceff3;
+		--code-header-color: #4b5563;
+		--code-border-color: #d8dee4;
+		--inline-code-bg: #eef1f5;
+		--inline-code-color: #111827;
+		--panel-shadow: none;
+		color-scheme: light;
+	}
+
+	/* Un-clamp the document so it can flow across multiple pages */
+	html,
+	html.full-height-mode,
+	body,
+	html.full-height-mode body {
+		height: auto !important;
+		min-height: 0 !important;
+		overflow: visible !important;
+		display: block !important;
+		background: #ffffff !important;
+		background-image: none !important;
+		color: #111827 !important;
+		margin: 0 !important;
+	}
+
+	html.full-height-mode .app-container,
+	.app-container {
+		position: static !important;
+		display: block !important;
+		height: auto !important;
+		overflow: visible !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		max-width: none !important;
+	}
+
+	/* Hide everything that is not document content */
+	.app-header,
+	#input-column,
+	.output-toolbar,
+	#direction-controls-container,
+	#file-tabs-container,
+	#page-loader,
+	.page-loader,
+	.modal,
+	.modal-backdrop,
+	.dropdown-menu,
+	noscript {
+		display: none !important;
+	}
+
+	/* Flatten the layout down to a single full-width column */
+	.row.preview-container,
+	html.full-height-mode .row.preview-container {
+		display: block !important;
+		margin: 0 !important;
+		min-height: 0 !important;
+		height: auto !important;
+	}
+
+	#output-column,
+	#output-column.full-width,
+	html.full-height-mode #output-column {
+		display: block !important;
+		flex: none !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		height: auto !important;
+		min-height: 0 !important;
+		padding: 0 !important;
+		margin: 0 !important;
+	}
+
+	#output-column > .h-100,
+	html.full-height-mode #output-column > .h-100 {
+		display: block !important;
+		height: auto !important;
+		min-height: 0 !important;
+	}
+
+	/* The document itself */
+	#markdown-output,
+	html.full-height-mode #markdown-output {
+		display: block !important;
+		height: auto !important;
+		min-height: 0 !important;
+		overflow: visible !important;
+		border: none !important;
+		border-radius: 0 !important;
+		box-shadow: none !important;
+		background: #ffffff !important;
+		color: #111827 !important;
+		padding: 0 !important;
+		font-size: 11pt;
+		line-height: 1.6;
+		orphans: 3;
+		widows: 3;
+	}
+
+	#markdown-output,
+	#markdown-output * {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		transition: none !important;
+		animation: none !important;
+	}
+
+	/* Headings: keep with the content that follows */
+	#markdown-output h1,
+	#markdown-output h2,
+	#markdown-output h3,
+	#markdown-output h4,
+	#markdown-output h5,
+	#markdown-output h6 {
+		break-after: avoid;
+		page-break-after: avoid;
+		break-inside: avoid;
+		color: #111827;
+	}
+
+	#markdown-output h1 {
+		font-size: 1.9em;
+	}
+
+	#markdown-output h2 {
+		font-size: 1.5em;
+	}
+
+	/* Avoid splitting small visual units across pages */
+	#markdown-output img,
+	#markdown-output figure,
+	#markdown-output blockquote,
+	#markdown-output tr,
+	#markdown-output thead,
+	#markdown-output li,
+	#markdown-output .katex-display {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	#markdown-output img {
+		max-width: 100% !important;
+		max-height: 230mm;
+		object-fit: contain;
+	}
+
+	#markdown-output thead {
+		display: table-header-group; /* repeat header row on each page */
+	}
+
+	#markdown-output table {
+		background: transparent !important;
+		font-size: 0.92em;
+	}
+
+	#markdown-output thead th {
+		background-color: #eceff3 !important;
+		color: #111827 !important;
+	}
+
+	#markdown-output tbody tr:nth-child(even) {
+		background: #f6f8fa !important;
+	}
+
+	#markdown-output tbody tr:hover {
+		background: transparent !important;
+	}
+
+	#markdown-output blockquote {
+		color: #374151;
+		background: #f6f8fa !important;
+	}
+
+	/* Links: keep them recognizable on paper */
+	#markdown-output a {
+		color: var(--link-color) !important;
+		text-decoration: underline;
+	}
+
+	/* Code blocks: expand, wrap, and hide interactive controls */
+	#markdown-output .code-block-wrapper {
+		overflow: visible !important;
+		box-shadow: none !important;
+		border: 1px solid var(--code-border-color);
+		background: var(--code-wrapper-bg) !important;
+	}
+
+	#markdown-output .code-block-header {
+		cursor: default;
+		background: var(--code-header-bg) !important;
+		color: var(--code-header-color) !important;
+		break-after: avoid;
+		page-break-after: avoid;
+	}
+
+	#markdown-output .code-block-header .copy-code-button,
+	#markdown-output .code-block-header .collapse-icon {
+		display: none !important;
+	}
+
+	#markdown-output .code-block-wrapper pre,
+	#markdown-output .code-block-wrapper.collapsed pre {
+		height: auto !important;
+		max-height: none !important;
+		overflow: visible !important;
+		border-radius: 0;
+	}
+
+	#markdown-output .code-block-wrapper pre code,
+	#markdown-output .code-block-wrapper pre code.hljs,
+	#markdown-output .code-block-wrapper pre code:not(.hljs) {
+		white-space: pre-wrap !important;
+		word-break: break-word;
+		overflow: visible !important;
+		font-size: 0.85em;
+		padding: 0.75rem 0.9rem !important;
+		color: #111827;
+	}
+
+	/* Math: let wide equations flow instead of scrolling */
+	#markdown-output .katex-display {
+		overflow: visible !important;
+	}
+
+	#markdown-output details {
+		background: transparent !important;
 	}
 }
