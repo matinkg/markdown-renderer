@@ -62,8 +62,32 @@ document.addEventListener('DOMContentLoaded', () => {
     // Theme and appearance controls
     const themeSwitch = document.getElementById('themeSwitch');             // Dark/light mode toggle
     const themeSwitchLabel = document.querySelector('label[for="themeSwitch"]'); // Theme switch label for icon updates
+    const themePicker = document.getElementById('themePicker');             // Settings theme swatch grid
+    const themeSelector = document.getElementById('themeSelector');
+    const themeSelectorToggle = document.getElementById('themeSelectorToggle');
+    const themeSelectorCurrent = document.getElementById('themeSelectorCurrent');
+    const themeSelectorSwatch = document.getElementById('themeSelectorSwatch');
     const rootElement = document.documentElement;                           // HTML root for theme attributes
     const fullHeightModeSwitch = document.getElementById('fullHeightModeSwitch'); // Full viewport height toggle
+
+    const THEME_DEFS = {
+        light: { id: 'light', label: 'Light', mode: 'light', swatchBg: '#f3f5f8', swatchSurface: '#ffffff', swatchAccent: '#0f8fbf' },
+        sand: { id: 'sand', label: 'Sand', mode: 'light', swatchBg: '#f2efe8', swatchSurface: '#fffdf8', swatchAccent: '#3f6f4e' },
+        paper: { id: 'paper', label: 'Paper', mode: 'light', swatchBg: '#f7f4ef', swatchSurface: '#ffffff', swatchAccent: '#1f2937' },
+        ice: { id: 'ice', label: 'Ice', mode: 'light', swatchBg: '#eef6fb', swatchSurface: '#ffffff', swatchAccent: '#2a8fbd' },
+        meadow: { id: 'meadow', label: 'Meadow', mode: 'light', swatchBg: '#eef6f0', swatchSurface: '#f7fcf8', swatchAccent: '#3f8f5a' },
+        fog: { id: 'fog', label: 'Fog', mode: 'light', swatchBg: '#f0f2f5', swatchSurface: '#ffffff', swatchAccent: '#5b6b7c' },
+        dark: { id: 'dark', label: 'Dark', mode: 'dark', swatchBg: '#0b1220', swatchSurface: '#121a2b', swatchAccent: '#4db8e0' },
+        ocean: { id: 'ocean', label: 'Ocean', mode: 'dark', swatchBg: '#071a24', swatchSurface: '#0c2532', swatchAccent: '#2ec4b6' },
+        forest: { id: 'forest', label: 'Forest', mode: 'dark', swatchBg: '#0f1a14', swatchSurface: '#15241b', swatchAccent: '#6fbf73' },
+        midnight: { id: 'midnight', label: 'Midnight', mode: 'dark', swatchBg: '#080808', swatchSurface: '#141414', swatchAccent: '#f0b429' },
+        graphite: { id: 'graphite', label: 'Graphite', mode: 'dark', swatchBg: '#1a1d21', swatchSurface: '#23272c', swatchAccent: '#9aa5b1' },
+        ember: { id: 'ember', label: 'Ember', mode: 'dark', swatchBg: '#140e0c', swatchSurface: '#1c1411', swatchAccent: '#e8794a' },
+    };
+
+    let currentThemeId = 'dark';
+    let lastLightThemeId = localStorage.getItem('markdownRendererLastLightTheme') || 'light';
+    let lastDarkThemeId = localStorage.getItem('markdownRendererLastDarkTheme') || 'dark';
     
     // Rendering controls
     const autoRenderSwitch = document.getElementById('autoRenderSwitch');   // Auto-render toggle
@@ -126,6 +150,9 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * UI Synchronization Functions
      */
+
+    // Must match the Bootstrap lg breakpoint used by the .col-lg-6 columns
+    const sideBySideLayoutQuery = window.matchMedia('(min-width: 992px)');
     
     function resetHeaderHeights() {
         if (fileTabsContainer) fileTabsContainer.style.height = '';
@@ -154,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * Called on window resize and layout changes
      */
     function syncHeaderHeights() {
-        if (!toggleInputSwitch || !toggleInputSwitch.checked) {
+        if (!toggleInputSwitch || !toggleInputSwitch.checked || !sideBySideLayoutQuery.matches) {
             resetHeaderHeights();
             return;
         }
@@ -372,10 +399,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tab.className = `file-tab ${file.id === activeFileId ? 'active' : ''}`;
         tab.dataset.fileId = file.id;
         
-        // Create tab HTML structure with file name and close button
+        // Create tab HTML structure with icon, file name, and close button
         tab.innerHTML = `
+            <span class="file-tab-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
             <span class="file-tab-name">${file.name}</span>
-            <button class="file-tab-close" type="button" title="Close file">
+            <button class="file-tab-close" type="button" title="Close file" aria-label="Close file">
                 <i class="bi bi-x"></i>
             </button>
         `;
@@ -406,7 +434,30 @@ document.addEventListener('DOMContentLoaded', () => {
      * Called when new tabs are added to ensure they're visible
      */
     function scrollTabsToEnd() {
+        if (!fileTabsList) return;
         fileTabsList.scrollLeft = fileTabsList.scrollWidth;
+    }
+
+    /**
+     * Enables mouse-wheel / trackpad scrolling across the tab rail
+     */
+    function setupTabListScrolling() {
+        if (!fileTabsList) return;
+
+        fileTabsList.addEventListener('wheel', (event) => {
+            const canScroll = fileTabsList.scrollWidth > fileTabsList.clientWidth;
+            if (!canScroll) return;
+
+            // Convert vertical wheel to horizontal scroll when needed
+            const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+                ? event.deltaX
+                : event.deltaY;
+
+            if (delta === 0) return;
+
+            event.preventDefault();
+            fileTabsList.scrollLeft += delta;
+        }, { passive: false });
     }
 
     /**
@@ -975,7 +1026,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Copy to clipboard button
             const copyButton = document.createElement('button');
-            copyButton.classList.add('btn', 'btn-secondary', 'btn-sm', 'copy-code-button');
+            copyButton.classList.add('btn', 'btn-soft', 'btn-sm', 'copy-code-button');
             copyButton.innerHTML = '<i class="bi bi-clipboard"></i>';
             copyButton.title = 'Copy code to clipboard';
             copyButton.setAttribute('aria-label', 'Copy code to clipboard');
@@ -1006,14 +1057,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 navigator.clipboard.writeText(codeToCopy).then(() => {
                     // Success feedback: Change icon and color
                     copyButton.innerHTML = '<i class="bi bi-check-lg"></i>';
-                    copyButton.classList.add('copied', 'btn-success');
-                    copyButton.classList.remove('btn-secondary');
+                    copyButton.classList.add('copied');
                     
                     // Reset button after 2 seconds
                     setTimeout(() => {
                         copyButton.innerHTML = '<i class="bi bi-clipboard"></i>';
-                        copyButton.classList.remove('copied', 'btn-success');
-                        copyButton.classList.add('btn-secondary');
+                        copyButton.classList.remove('copied');
                     }, 2000);
                 }).catch(err => {
                     // Error feedback: Show error icon
@@ -1085,16 +1134,147 @@ document.addEventListener('DOMContentLoaded', () => {
      */
 
     /**
-     * Applies a theme (light or dark) to the entire application
-     * Updates Bootstrap theme attribute, highlight.js styles, and UI icons
-     * 
-     * @param {string} theme - Either 'light' or 'dark'
+     * Resolves a stored/requested theme id to a known theme definition
+     *
+     * @param {string} themeId - Theme identifier
+     * @returns {{id: string, label: string, mode: 'light'|'dark', swatchBg: string, swatchAccent: string}}
      */
-    function applyTheme(theme) {
-        // Set Bootstrap theme attribute for CSS variable updates
-        rootElement.setAttribute('data-bs-theme', theme);
-        
-        // Get or create style element for highlight.js theme
+    function resolveTheme(themeId) {
+        if (THEME_DEFS[themeId]) {
+            return THEME_DEFS[themeId];
+        }
+        // Backward compatibility with older light/dark-only storage
+        if (themeId === 'light' || themeId === 'dark') {
+            return THEME_DEFS[themeId];
+        }
+        return THEME_DEFS.dark;
+    }
+
+    /**
+     * Updates the active state of theme swatches in settings
+     *
+     * @param {string} themeId - Active theme id
+     */
+    function updateThemePickerUI(themeId) {
+        if (!themePicker) return;
+        const theme = resolveTheme(themeId);
+
+        themePicker.querySelectorAll('.theme-option').forEach((button) => {
+            const isActive = button.dataset.theme === theme.id;
+            button.classList.toggle('is-active', isActive);
+            button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+
+        if (themeSelectorCurrent) {
+            themeSelectorCurrent.textContent = theme.label;
+        }
+
+        if (themeSelectorSwatch) {
+            const bgChip = themeSelectorSwatch.querySelector('[data-swatch="bg"]');
+            const surfaceChip = themeSelectorSwatch.querySelector('[data-swatch="surface"]');
+            const accentChip = themeSelectorSwatch.querySelector('[data-swatch="accent"]');
+            if (bgChip) bgChip.style.background = theme.swatchBg;
+            if (surfaceChip) surfaceChip.style.background = theme.swatchSurface;
+            if (accentChip) accentChip.style.background = theme.swatchAccent;
+        }
+    }
+
+    /**
+     * Expands or collapses the theme selector panel
+     *
+     * @param {boolean} [forceExpanded] - Optional explicit expanded state
+     */
+    function setThemeSelectorExpanded(forceExpanded) {
+        if (!themeSelector || !themeSelectorToggle || !themePicker) return;
+
+        const shouldExpand = typeof forceExpanded === 'boolean'
+            ? forceExpanded
+            : !themeSelector.classList.contains('is-expanded');
+
+        themeSelector.classList.toggle('is-expanded', shouldExpand);
+        themeSelectorToggle.setAttribute('aria-expanded', shouldExpand ? 'true' : 'false');
+        themePicker.hidden = !shouldExpand;
+        localStorage.setItem('markdownRendererThemeSelectorExpanded', shouldExpand ? 'true' : 'false');
+    }
+
+    /**
+     * Creates a single theme option button for the settings picker
+     *
+     * @param {Object} theme - Theme definition
+     * @returns {HTMLButtonElement}
+     */
+    function createThemeOption(theme) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'theme-option';
+        button.dataset.theme = theme.id;
+        button.setAttribute('role', 'option');
+        button.setAttribute('aria-label', `${theme.label} theme`);
+        button.title = theme.label;
+        button.innerHTML = `
+            <span class="theme-swatch">
+                <span class="theme-swatch-chip" style="background: ${theme.swatchBg}"></span>
+                <span class="theme-swatch-chip" style="background: ${theme.swatchSurface}"></span>
+                <span class="theme-swatch-chip" style="background: ${theme.swatchAccent}"></span>
+            </span>
+            <span class="theme-option-label">${theme.label}</span>
+        `;
+        button.addEventListener('click', () => applyTheme(theme.id));
+        return button;
+    }
+
+    /**
+     * Builds the theme swatch buttons inside the settings dropdown
+     */
+    function renderThemePicker() {
+        if (!themePicker) return;
+
+        themePicker.innerHTML = '';
+
+        const groups = [
+            { mode: 'light', label: 'Light', icon: 'bi-sun' },
+            { mode: 'dark', label: 'Dark', icon: 'bi-moon-stars' },
+        ];
+
+        groups.forEach((group) => {
+            const section = document.createElement('div');
+            section.className = 'theme-group';
+            section.dataset.mode = group.mode;
+
+            const heading = document.createElement('div');
+            heading.className = 'theme-group-label';
+            heading.innerHTML = `<i class="bi ${group.icon}" aria-hidden="true"></i><span>${group.label}</span>`;
+
+            const grid = document.createElement('div');
+            grid.className = 'theme-group-grid';
+            grid.setAttribute('role', 'listbox');
+            grid.setAttribute('aria-label', `${group.label} themes`);
+
+            Object.values(THEME_DEFS)
+                .filter((theme) => theme.mode === group.mode)
+                .forEach((theme) => grid.appendChild(createThemeOption(theme)));
+
+            section.appendChild(heading);
+            section.appendChild(grid);
+            themePicker.appendChild(section);
+        });
+
+        updateThemePickerUI(currentThemeId);
+    }
+
+    /**
+     * Applies a named theme to the application
+     * Updates CSS theme attributes, highlight.js styles, icons, and persistence
+     *
+     * @param {string} themeId - Theme identifier from THEME_DEFS
+     */
+    function applyTheme(themeId) {
+        const theme = resolveTheme(themeId);
+        currentThemeId = theme.id;
+
+        rootElement.setAttribute('data-theme', theme.id);
+        rootElement.setAttribute('data-bs-theme', theme.mode);
+
         let hljsThemeStyle = document.getElementById('hljs-theme-style');
         if (!hljsThemeStyle) {
             hljsThemeStyle = document.createElement('style');
@@ -1102,27 +1282,36 @@ document.addEventListener('DOMContentLoaded', () => {
             document.head.appendChild(hljsThemeStyle);
         }
 
-        // Apply theme-specific styles and icons
-        if (theme === 'dark') {
-            themeSwitchLabel.innerHTML = '<i class="bi bi-sun-fill"></i>';  // Sun icon for dark theme
-            hljsThemeStyle.textContent = hljsThemeDark;  // Dark syntax highlighting
+        if (theme.mode === 'dark') {
+            themeSwitchLabel.innerHTML = '<i class="bi bi-sun-fill"></i>';
+            hljsThemeStyle.textContent = hljsThemeDark;
+            lastDarkThemeId = theme.id;
+            localStorage.setItem('markdownRendererLastDarkTheme', theme.id);
         } else {
-            themeSwitchLabel.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';  // Moon icon for light theme
-            hljsThemeStyle.textContent = hljsThemeLight;  // Light syntax highlighting
+            themeSwitchLabel.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';
+            hljsThemeStyle.textContent = hljsThemeLight;
+            lastLightThemeId = theme.id;
+            localStorage.setItem('markdownRendererLastLightTheme', theme.id);
         }
-        
-        // Persist theme preference
-        localStorage.setItem('markdownRendererTheme', theme);
+
+        if (themeSwitch) {
+            themeSwitch.checked = theme.mode === 'dark';
+        }
+
+        updateThemePickerUI(theme.id);
+        localStorage.setItem('markdownRendererTheme', theme.id);
     }
 
     /**
-     * Toggles between light and dark themes
-     * Determines current theme and switches to the opposite
+     * Toggles between the last used light and dark themes
      */
     function toggleTheme() {
-        const currentTheme = rootElement.getAttribute('data-bs-theme') || 'light';
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        applyTheme(newTheme);
+        const current = resolveTheme(currentThemeId);
+        if (current.mode === 'dark') {
+            applyTheme(lastLightThemeId || 'light');
+        } else {
+            applyTheme(lastDarkThemeId || 'dark');
+        }
     }
 
     /**
@@ -1532,14 +1721,12 @@ ${tempContainer.innerHTML}
             await navigator.clipboard.write([clipboardItem]);
             
             const originalText = copyOutputBtn.innerHTML;
-            copyOutputBtn.innerHTML = '<i class="bi bi-check"></i> Copied!';
-            copyOutputBtn.classList.remove('btn-outline-secondary');
-            copyOutputBtn.classList.add('btn-success');
+            copyOutputBtn.innerHTML = '<i class="bi bi-check"></i> <span class="copy-text">Copied!</span>';
+            copyOutputBtn.classList.add('is-copied');
             
             setTimeout(() => {
                 copyOutputBtn.innerHTML = originalText;
-                copyOutputBtn.classList.remove('btn-success');
-                copyOutputBtn.classList.add('btn-outline-secondary');
+                copyOutputBtn.classList.remove('is-copied');
             }, 2000);
             
         } catch (error) {
@@ -1796,9 +1983,18 @@ ${tempContainer.innerHTML}
 
     initializeFiles();
 
+    renderThemePicker();
+    setupTabListScrolling();
+
+    if (themeSelectorToggle) {
+        themeSelectorToggle.addEventListener('click', () => setThemeSelectorExpanded());
+    }
+
+    const savedThemeSelectorExpanded = localStorage.getItem('markdownRendererThemeSelectorExpanded');
+    setThemeSelectorExpanded(savedThemeSelectorExpanded === 'true');
+
     const savedTheme = localStorage.getItem('markdownRendererTheme') || 'dark';
     applyTheme(savedTheme);
-    themeSwitch.checked = (savedTheme === 'dark');
 
     const savedAutoRender = localStorage.getItem('markdownRendererAutoRender');
     isAutoRenderEnabled = savedAutoRender !== null ? (savedAutoRender === 'true') : true;

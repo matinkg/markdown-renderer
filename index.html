@@ -56,7 +56,7 @@
         }
 
         body.loading {
-            background: #ffffff;
+            background: #f3f5f8;
         }
 
         body.loading > *:not(#page-loader) {
@@ -74,17 +74,17 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #ffffff;
+            background: #f3f5f8;
             z-index: 9999;
             transition: opacity 0.4s ease, visibility 0.4s ease;
         }
 
         html[data-bs-theme="dark"] body.loading {
-            background: #0f172a;
+            background: #0b1220;
         }
 
         html[data-bs-theme="dark"] #page-loader {
-            background: #0f172a;
+            background: #0b1220;
         }
     </style>
 </head>
@@ -159,8 +159,27 @@
                         <button class="btn btn-ghost control-button" type="button" id="fontSizeDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-offset="0,8" aria-expanded="false" title="Settings">
                             <i class="bi bi-gear"></i>
                         </button>
-                        <div class="dropdown-menu dropdown-menu-end p-3 settings-dropdown" id="fontSizeDropdown" style="min-width: 220px; z-index: 1050;">
-                            <div class="mb-3">
+                        <div class="dropdown-menu dropdown-menu-end p-3 settings-dropdown" id="fontSizeDropdown" style="min-width: 280px; z-index: 1050;">
+                            <div class="mb-3 theme-selector" id="themeSelector">
+                                <button type="button" class="theme-selector-toggle" id="themeSelectorToggle" aria-expanded="false" aria-controls="themePicker">
+                                    <span class="theme-selector-toggle-main">
+                                        <span class="form-label small mb-0">Theme</span>
+                                        <span class="theme-selector-current-row">
+                                            <span class="theme-selector-swatch" id="themeSelectorSwatch" aria-hidden="true">
+                                                <span class="theme-swatch-chip" data-swatch="bg"></span>
+                                                <span class="theme-swatch-chip" data-swatch="surface"></span>
+                                                <span class="theme-swatch-chip" data-swatch="accent"></span>
+                                            </span>
+                                            <span class="theme-selector-current" id="themeSelectorCurrent">Dark</span>
+                                        </span>
+                                    </span>
+                                    <i class="bi bi-chevron-down theme-selector-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div class="theme-picker" id="themePicker" aria-label="Color theme" hidden>
+                                    <!-- Populated by JavaScript -->
+                                </div>
+                            </div>
+                            <div class="mb-3 pt-3 border-top">
                                 <label for="inputFontSizeRange" class="form-label small mb-1">Input Font Size</label>
                                 <div class="d-flex align-items-center gap-2">
                                     <input id="inputFontSizeRange" type="range" class="form-range flex-grow-1" min="10" max="24" value="14" aria-label="Input font size">
@@ -218,50 +237,50 @@
                             <!-- Scrollable toolbar for smaller screens -->
                             <div class="toolbar-scrollable d-flex align-items-center">
                                 <!-- File actions: Open and Save -->
-                                <div class="btn-group btn-group-sm me-2" role="group" aria-label="File">
-                                    <button type="button" class="btn btn-outline-secondary" id="openFileBtn" title="Open File (Ctrl+O)">
+                                <div class="btn-group btn-group-sm me-2 toolbar-group" role="group" aria-label="File">
+                                    <button type="button" class="btn btn-soft" id="openFileBtn" title="Open File (Ctrl+O)">
                                         <i class="bi bi-folder2-open"></i>
                                     </button>
-                                    <button type="button" class="btn btn-outline-secondary" id="saveFileBtn" title="Save File (Ctrl+S)">
+                                    <button type="button" class="btn btn-soft" id="saveFileBtn" title="Save File (Ctrl+S)">
                                         <i class="bi bi-download"></i>
                                     </button>
                                 </div>
                                 <input type="file" id="file-open-input" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
                                 <!-- Text formatting controls: Bold, Italic, Strikethrough -->
-                                <div class="btn-group btn-group-sm me-2" role="group" aria-label="Formatting">
-                                    <button type="button" class="btn btn-outline-secondary" title="Bold (Ctrl+B)"
+                                <div class="btn-group btn-group-sm me-2 toolbar-group" role="group" aria-label="Formatting">
+                                    <button type="button" class="btn btn-soft" title="Bold (Ctrl+B)"
                                         data-syntax="bold"><i class="bi bi-type-bold"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Italic (Ctrl+I)"
+                                    <button type="button" class="btn btn-soft" title="Italic (Ctrl+I)"
                                         data-syntax="italic"><i class="bi bi-type-italic"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Strikethrough"
+                                    <button type="button" class="btn btn-soft" title="Strikethrough"
                                         data-syntax="strikethrough"><i class="bi bi-type-strikethrough"></i></button>
                                 </div>
                                 <!-- Structure and content controls: Links, Code, Lists, Images -->
-                                <div class="btn-group btn-group-sm me-2" role="group" aria-label="Structure">
-                                    <button type="button" class="btn btn-outline-secondary" title="Link (Ctrl+K)"
+                                <div class="btn-group btn-group-sm me-2 toolbar-group" role="group" aria-label="Structure">
+                                    <button type="button" class="btn btn-soft" title="Link (Ctrl+K)"
                                         data-syntax="link"><i class="bi bi-link-45deg"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Inline Code"
+                                    <button type="button" class="btn btn-soft" title="Inline Code"
                                         data-syntax="inline-code"><i class="bi bi-code"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Code Block"
+                                    <button type="button" class="btn btn-soft" title="Code Block"
                                         data-syntax="code-block"><i class="bi bi-code-slash"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Unordered List"
+                                    <button type="button" class="btn btn-soft" title="Unordered List"
                                         data-syntax="ul-list"><i class="bi bi-list-ul"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Ordered List"
+                                    <button type="button" class="btn btn-soft" title="Ordered List"
                                         data-syntax="ol-list"><i class="bi bi-list-ol"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Blockquote"
+                                    <button type="button" class="btn btn-soft" title="Blockquote"
                                         data-syntax="blockquote"><i class="bi bi-blockquote-left"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Image" data-syntax="image"><i
+                                    <button type="button" class="btn btn-soft" title="Image" data-syntax="image"><i
                                             class="bi bi-image"></i></button>
                                 </div>
                                 <!-- Heading controls and horizontal rule -->
-                                <div class="btn-group btn-group-sm me-2" role="group" aria-label="Headings">
-                                    <button type="button" class="btn btn-outline-secondary" title="Heading 1"
+                                <div class="btn-group btn-group-sm me-2 toolbar-group" role="group" aria-label="Headings">
+                                    <button type="button" class="btn btn-soft" title="Heading 1"
                                         data-syntax="h1"><i class="bi bi-type-h1"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Heading 2"
+                                    <button type="button" class="btn btn-soft" title="Heading 2"
                                         data-syntax="h2"><i class="bi bi-type-h2"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Heading 3"
+                                    <button type="button" class="btn btn-soft" title="Heading 3"
                                         data-syntax="h3"><i class="bi bi-type-h3"></i></button>
-                                    <button type="button" class="btn btn-outline-secondary" title="Horizontal Rule"
+                                    <button type="button" class="btn btn-soft" title="Horizontal Rule"
                                         data-syntax="hr"><i class="bi bi-hr"></i></button>
                                 </div>
                             </div>
@@ -290,54 +309,54 @@
             <div class="col-lg-6" id="output-column">
                 <div class="h-100 d-flex flex-column">
                     <!-- Output panel header with copy button and direction controls -->
-                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 panel-header-controls"
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 panel-header-controls output-toolbar"
                         id="direction-controls-container">
                         <!-- Copy output button with styling preservation -->
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" id="copyOutputBtn" title="Copy Output with Styling">
-                                <i class="bi bi-clipboard"></i> Copy
+                            <button type="button" class="btn btn-soft btn-sm" id="copyOutputBtn" title="Copy Output with Styling">
+                                <i class="bi bi-clipboard"></i> <span class="copy-text">Copy</span>
                             </button>
                         </div>
                         
                         <!-- Text direction controls for different content types -->
-                        <div class="d-flex flex-wrap gap-3">
+                        <div class="d-flex flex-wrap gap-2 output-control-groups">
                             <!-- General text direction control -->
-                            <div class="d-flex align-items-center gap-2" title="Set Math Rendering">
-                                <span class="text-nowrap small text-muted"><i class="bi bi-calculator"></i></span>
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Math Rendering">
-                                    <button type="button" class="btn btn-outline-secondary" id="mathOnBtn">On</button>
-                                    <button type="button" class="btn btn-outline-secondary" id="mathOffBtn">Off</button>
+                            <div class="control-group" title="Set Math Rendering">
+                                <span class="control-group-label"><i class="bi bi-calculator"></i></span>
+                                <div class="btn-group btn-group-sm segmented-control" role="group" aria-label="Math Rendering">
+                                    <button type="button" class="btn btn-soft" id="mathOnBtn">On</button>
+                                    <button type="button" class="btn btn-soft" id="mathOffBtn">Off</button>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2" title="Set Text Direction">
-                                <span class="text-nowrap small text-muted"><i class="bi bi-fonts"></i></span>
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Text Direction">
-                                    <button type="button" class="btn btn-outline-secondary" id="textDirLtrBtn">LTR</button>
-                                    <button type="button" class="btn btn-outline-secondary" id="textDirRtlBtn">RTL</button>
+                            <div class="control-group" title="Set Text Direction">
+                                <span class="control-group-label"><i class="bi bi-fonts"></i></span>
+                                <div class="btn-group btn-group-sm segmented-control" role="group" aria-label="Text Direction">
+                                    <button type="button" class="btn btn-soft" id="textDirLtrBtn">LTR</button>
+                                    <button type="button" class="btn btn-soft" id="textDirRtlBtn">RTL</button>
                                 </div>
                             </div>
                             <!-- Inline code direction control -->
-                            <div class="d-flex align-items-center gap-2" title="Set Inline Code Direction (`code`)">
-                                <span class="text-nowrap small text-muted"><i class="bi bi-code"></i></span>
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Inline Code Direction">
-                                    <button type="button" class="btn btn-outline-secondary"
+                            <div class="control-group" title="Set Inline Code Direction (`code`)">
+                                <span class="control-group-label"><i class="bi bi-code"></i></span>
+                                <div class="btn-group btn-group-sm segmented-control" role="group" aria-label="Inline Code Direction">
+                                    <button type="button" class="btn btn-soft"
                                         id="inlineCodeDirLtrBtn">LTR</button>
-                                    <button type="button" class="btn btn-outline-secondary"
+                                    <button type="button" class="btn btn-soft"
                                         id="inlineCodeDirRtlBtn">RTL</button>
                                 </div>
                             </div>
                             <!-- Code block direction control -->
-                            <div class="d-flex align-items-center gap-2" title="Set Code Block Direction (```code```)">
-                                <span class="text-nowrap small text-muted"><i class="bi bi-code-slash"></i></span>
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Code Block Direction">
-                                    <button type="button" class="btn btn-outline-secondary" id="codeDirLtrBtn">LTR</button>
-                                    <button type="button" class="btn btn-outline-secondary" id="codeDirRtlBtn">RTL</button>
+                            <div class="control-group" title="Set Code Block Direction (```code```)">
+                                <span class="control-group-label"><i class="bi bi-code-slash"></i></span>
+                                <div class="btn-group btn-group-sm segmented-control" role="group" aria-label="Code Block Direction">
+                                    <button type="button" class="btn btn-soft" id="codeDirLtrBtn">LTR</button>
+                                    <button type="button" class="btn btn-soft" id="codeDirRtlBtn">RTL</button>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <!-- Main output area where rendered markdown is displayed -->
-                    <div id="markdown-output" class="border p-3 rounded flex-grow-1 overflow-auto"
+                    <div id="markdown-output" class="output-panel flex-grow-1 overflow-auto"
                         data-text-direction="ltr" data-code-direction="ltr">
                         <!-- Rendered markdown content will be dynamically inserted here -->
                     </div>
